@@ -1,167 +1,257 @@
 package dao;
 
-import model.Company;
-import util.DBConnection;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import model.Company;
+import util.DBConnection;
+
+
 public class CompanyDAO {
     
-    public Company authenticate(String email, String password) {
-        Company company = null;
-        String sql = "SELECT * FROM company WHERE email = ? AND password = ? AND status='active'";
+    private static final String INSERT_COMPANY = 
+        "INSERT INTO company (name, industry, hr_email, contact_person, password) VALUES (?, ?, ?, ?, ?)";
+    private static final String SELECT_ALL_COMPANIES = 
+        "SELECT id, name, industry, hr_email, contact_person FROM company ORDER BY name";
+    private static final String AUTHENTICATE_COMPANY =
+            "SELECT id, name, hr_email, password, logo_url, website, " +
+            "description, industry, address, contact_person " + // Added contact_person if you use it
+            "FROM company WHERE hr_email = ? AND password = ?";
+    private static final String DELETE_COMPANY = 
+        "DELETE FROM company WHERE id = ?";
+
+    // --- NEW: BATCH INSERT FOR EXCEL IMPORT ---
+    /**
+     * Inserts a list of Company objects into the database using JDBC batch processing.
+     * @param companies The list of companies to be inserted.
+     * @return The total number of rows inserted.
+     */
+    public int batchInsertCompanies(List<Company> companies) throws SQLException {
+        int insertedCount = 0;
         
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        // Use try-with-resources to ensure connection is closed
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(INSERT_COMPANY)) {
             
-            stmt.setString(1, email);
-            stmt.setString(2, password);
-            
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                company = extractCompanyFromResultSet(rs);
+            // Set auto-commit to false for transaction management
+            con.setAutoCommit(false); 
+
+            for (Company company : companies) {
+                // Set parameters for the prepared statement
+                ps.setString(1, company.getName());
+                ps.setString(2, company.getIndustry());
+                ps.setString(3, company.getHrEmail());
+                ps.setString(4, company.getContactPerson());
+                ps.setString(5, company.getPassword()); // Default password from Excel/Manual entry
+                
+                // Add the current set of parameters to the batch queue
+                ps.addBatch();
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.authenticate: " + e.getMessage());
-            e.printStackTrace();
-        }
-        return company;
-    }
-    
-    public boolean insertCompany(Company company) {
-        String sql = "INSERT INTO company (company_id, name, email, password, industry, website, description, address, contact_person, contact_phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            // Execute the batch and get an array of counts for each insert
+            int[] results = ps.executeBatch();
             
-            stmt.setString(1, company.getCompanyId());
-            stmt.setString(2, company.getName());
-            stmt.setString(3, company.getEmail());
-            stmt.setString(4, company.getPassword());
-            stmt.setString(5, company.getIndustry());
-            stmt.setString(6, company.getWebsite());
-            stmt.setString(7, company.getDescription());
-            stmt.setString(8, company.getAddress());
-            stmt.setString(9, company.getContactPerson());
-            stmt.setString(10, company.getContactPhone());
+            // Commit the transaction only if the batch executes successfully
+            con.commit();
             
-            return stmt.executeUpdate() > 0;
+            // Sum the total number of inserted rows
+            for (int count : results) {
+                insertedCount += count;
+            }
+
         } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.insertCompany: " + e.getMessage());
+            // Log error and rethrow after rolling back
+            System.err.println("Batch Company Insert Failed. Rolling back transaction.");
             e.printStackTrace();
-            return false;
+            throw new SQLException("Error performing batch company insert: " + e.getMessage(), e);
+        }
+        return insertedCount;
+    }
+
+
+    // --- INSERT (Registration - single record) ---
+    public void insertCompany(Company company) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(INSERT_COMPANY)) {
+            
+            ps.setString(1, company.getName());
+            ps.setString(2, company.getIndustry());
+            ps.setString(3, company.getHrEmail());
+            ps.setString(4, company.getContactPerson());
+            ps.setString(5, company.getPassword());
+            ps.executeUpdate();
+            
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1062) {
+                 throw new SQLException("Company Name or HR Email already exists.", e);
+            }
+            throw new SQLException("Error registering company.", e);
         }
     }
-    
+
+ // --- LOGIN (Authentication) - THIS IS THE FIXED METHOD ---
+    public Company validateLogin(String hrEmail, String password) throws SQLException {
+        Company company = null;
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(AUTHENTICATE_COMPANY)) {
+            
+            ps.setString(1, hrEmail);
+            ps.setString(2, password);
+            
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    // --- FIX: Use the full constructor to load all data ---
+                    // This creates a COMPLETE object for the session
+                    company = new Company(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getString("hr_email"),
+                        rs.getString("password"),
+                        rs.getString("logo_url"),
+                        rs.getString("website"),
+                        rs.getString("description"),
+                        rs.getString("industry"),
+                        rs.getString("address")
+                        // NOTE: You will need to add "contact_person" to your
+                        // Company.java model and this constructor if you use it
+                    );
+                }
+            }
+        }
+        return company; // Will be null if password was wrong
+    }
+
+    // --- READ (Student/Admin View) ---
     public List<Company> getAllCompanies() {
         List<Company> companies = new ArrayList<>();
-        String sql = "SELECT * FROM company ORDER BY created_at DESC";
-        
-        try (Connection conn = DBConnection.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(SELECT_ALL_COMPANIES);
+             ResultSet rs = ps.executeQuery()) {
             
             while (rs.next()) {
-                companies.add(extractCompanyFromResultSet(rs));
+                companies.add(new Company(
+                    rs.getInt("id"), rs.getString("name"), rs.getString("industry"), 
+                    rs.getString("hr_email"), rs.getString("contact_person")
+                ));
             }
         } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.getAllCompanies: " + e.getMessage());
             e.printStackTrace();
         }
         return companies;
     }
     
-    public Company getCompanyById(int id) {
+    // --- DELETE (Admin Action) ---
+    public boolean deleteCompany(int id) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(DELETE_COMPANY)) {
+            
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+    // --- UPDATE (Requires implementation of SQL UPDATE statement) ---
+    // public void updateCompany(Company company) throws SQLException { ... }
+    
+ // --- NEW METHOD: Get full profile by ID ---
+    public Company getCompanyProfileById(int companyId) throws SQLException {
         Company company = null;
-        String sql = "SELECT * FROM company WHERE id = ?";
+        String sql = "SELECT id, name, hr_email, password, logo_url, website, description, industry, address " +
+                     "FROM company WHERE id = ?";
         
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             
-            stmt.setInt(1, id);
-            ResultSet rs = stmt.executeQuery();
+            ps.setInt(1, companyId);
             
-            if (rs.next()) {
-                company = extractCompanyFromResultSet(rs);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    company = new Company(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getString("hr_email"),
+                        rs.getString("password"),
+                        rs.getString("logo_url"),
+                        rs.getString("website"),
+                        rs.getString("description"),
+                        rs.getString("industry"),
+                        rs.getString("address")
+                    );
+                }
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.getCompanyById: " + e.getMessage());
-            e.printStackTrace();
         }
         return company;
     }
-    
-    public boolean updateCompany(Company company) {
-        String sql = "UPDATE company SET name=?, industry=?, website=?, description=?, address=?, contact_person=?, contact_phone=?, status=? WHERE id=?";
+
+    // --- NEW METHOD: Update company profile ---
+    public boolean updateCompanyProfile(Company company) throws SQLException {
+    	String sql = "UPDATE company SET " +
+                "name = ?, website = ?, description = ?, industry = ?, " +
+                "address = ?, logo_url = ?, hr_email = ? " + // <-- I added hr_email
+                "WHERE id = ?";
         
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             
-            stmt.setString(1, company.getName());
-            stmt.setString(2, company.getIndustry());
-            stmt.setString(3, company.getWebsite());
-            stmt.setString(4, company.getDescription());
-            stmt.setString(5, company.getAddress());
-            stmt.setString(6, company.getContactPerson());
-            stmt.setString(7, company.getContactPhone());
-            stmt.setString(8, company.getStatus());
-            stmt.setInt(9, company.getId());
+            ps.setString(1, company.getName());
+            ps.setString(2, company.getWebsite());
+            ps.setString(3, company.getDescription());
+            ps.setString(4, company.getIndustry());
+            ps.setString(5, company.getAddress());
+            ps.setString(6, company.getLogoUrl());
+            ps.setString(7, company.getHrEmail()); // <-- I added this line
+            ps.setInt(8, company.getId());
             
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.updateCompany: " + e.getMessage());
-            e.printStackTrace();
-            return false;
+            return ps.executeUpdate() > 0;
         }
     }
     
-    public boolean deleteCompany(int id) {
-        String sql = "DELETE FROM company WHERE id=?";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
-            stmt.setInt(1, id);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.deleteCompany: " + e.getMessage());
-            e.printStackTrace();
-            return false;
-        }
-    }
     
-    public int getTotalCompanies() {
-        String sql = "SELECT COUNT(*) as total FROM company";
-        
-        try (Connection conn = DBConnection.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
+    
+ // --- ADD THIS METHOD to CompanyDAO.java ---
+    public int getCompanyCount() throws SQLException {
+        String sql = "SELECT COUNT(id) FROM company";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
-                return rs.getInt("total");
+                return rs.getInt(1);
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in CompanyDAO.getTotalCompanies: " + e.getMessage());
-            e.printStackTrace();
         }
         return 0;
     }
-    
-    private Company extractCompanyFromResultSet(ResultSet rs) throws SQLException {
-        Company company = new Company();
-        company.setId(rs.getInt("id"));
-        company.setCompanyId(rs.getString("company_id"));
-        company.setName(rs.getString("name"));
-        company.setEmail(rs.getString("email"));
-        company.setIndustry(rs.getString("industry"));
-        company.setWebsite(rs.getString("website"));
-        company.setDescription(rs.getString("description"));
-        company.setAddress(rs.getString("address"));
-        company.setContactPerson(rs.getString("contact_person"));
-        company.setContactPhone(rs.getString("contact_phone"));
-        company.setStatus(rs.getString("status"));
-        company.setCreatedAt(rs.getTimestamp("created_at"));
-        return company;
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
+
+
+
+

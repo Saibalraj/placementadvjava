@@ -1,126 +1,297 @@
 package dao;
-
-import model.Application;
-import util.DBConnection;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import model.Application;
+import model.ApplicationDetails;
+import util.DBConnection;
+
+
 public class ApplicationDAO {
     
-    public boolean applyForJob(Application application) {
-        String sql = "INSERT INTO application (student_id, job_id, cover_letter) VALUES (?, ?, ?)";
+    private static final String APPLY_JOB = 
+        "INSERT INTO application (student_id, job_id) VALUES (?, ?)";
+    private static final String UPDATE_STATUS = 
+        "UPDATE application SET status = ? WHERE student_id = ? AND job_id = ?";
         
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+    private static final String SELECT_STUDENT_APPLICATIONS = 
+        "SELECT a.id, j.title, c.name AS company_name, a.status, a.application_date " +
+        "FROM application a " +
+        "JOIN job j ON a.job_id = j.id " +
+        "JOIN company c ON j.company_id = c.id " +
+        "WHERE a.student_id = ?";
+        
+    private static final String SELECT_APPLICANTS_FOR_JOB =
+        "SELECT a.id, s.name AS student_name, s.roll_no, s.cgpa, a.status, a.application_date " +
+        "FROM application a " +
+        "JOIN student s ON a.student_id = s.id " +
+        "WHERE a.job_id = ?";
+
+    // --- CREATE (Student Action) ---
+    public void applyForJob(int studentId, int jobId) throws SQLException {
+        // (Implementation from previous response)
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(APPLY_JOB)) {
             
-            stmt.setInt(1, application.getStudentId());
-            stmt.setInt(2, application.getJobId());
-            stmt.setString(3, application.getCoverLetter());
+            ps.setInt(1, studentId);
+            ps.setInt(2, jobId);
+            ps.executeUpdate();
             
-            return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("❌ Error in ApplicationDAO.applyForJob: " + e.getMessage());
-            e.printStackTrace();
-            return false;
+            if (e.getErrorCode() == 1062) {
+                throw new SQLException("You have already applied for this job.", e);
+            }
+            throw new SQLException("Database error during application submission.", e);
         }
     }
     
-    public List<Application> getApplicationsByStudent(int studentId) {
+    // --- READ (Student Dashboard: View My Applications) ---
+    public List<Application> getApplicationsByStudentId(int studentId) {
         List<Application> applications = new ArrayList<>();
-        String sql = "SELECT a.*, j.title as job_title, c.name as company_name " +
-                    "FROM application a " +
-                    "JOIN job_posting j ON a.job_id = j.id " +
-                    "JOIN company c ON j.company_id = c.id " +
-                    "WHERE a.student_id = ? ORDER BY a.applied_date DESC";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(SELECT_STUDENT_APPLICATIONS)) {
             
-            stmt.setInt(1, studentId);
-            ResultSet rs = stmt.executeQuery();
-            
-            while (rs.next()) {
-                applications.add(extractApplicationFromResultSet(rs));
+            ps.setInt(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    // Use Constructor 3 from the Model
+                    applications.add(new Application(
+                        rs.getInt("id"),
+                        null, // studentName is null here as we are viewing our own applications
+                        rs.getString("title"),
+                        rs.getString("company_name"),
+                        rs.getString("status"),
+                        rs.getTimestamp("application_date")
+                    ));
+                }
             }
         } catch (SQLException e) {
-            System.out.println("❌ Error in ApplicationDAO.getApplicationsByStudent: " + e.getMessage());
             e.printStackTrace();
         }
         return applications;
     }
     
-    public List<Application> getApplicationsByJob(int jobId) {
-        List<Application> applications = new ArrayList<>();
-        String sql = "SELECT a.*, s.name as student_name, s.email as student_email, s.department, s.cgpa " +
-                    "FROM application a " +
-                    "JOIN student s ON a.student_id = s.id " +
-                    "WHERE a.job_id = ? ORDER BY a.applied_date DESC";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+   
+    
+    
+ // Method to check if student already applied for this job
+    public boolean hasAlreadyApplied(int studentId, int jobId) throws SQLException {
+        String sql = "SELECT 1 FROM application WHERE student_id = ? AND job_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             
-            stmt.setInt(1, jobId);
-            ResultSet rs = stmt.executeQuery();
+            ps.setInt(1, studentId);
+            ps.setInt(2, jobId);
             
-            while (rs.next()) {
-                applications.add(extractApplicationFromResultSet(rs));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // If rs.next() is true, a record exists
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in ApplicationDAO.getApplicationsByJob: " + e.getMessage());
-            e.printStackTrace();
         }
-        return applications;
+    }
+
+ // This method gets ALL applications (for the "My Applications" page)
+ // We need a new model `ApplicationDetails` to hold the joined data
+ public List<ApplicationDetails> getApplicationsByStudent(int studentId) throws SQLException {
+     List<ApplicationDetails> list = new ArrayList<>();
+     String sql = "SELECT a.id, a.status, a.application_date, a.interview_date, a.interview_details, " +
+                  "j.title AS job_title, c.name AS company_name " +
+                  "FROM application a " +
+                  "JOIN job j ON a.job_id = j.id " +
+                  "JOIN company c ON j.company_id = c.id " +
+                  "WHERE a.student_id = ? " +
+                  "ORDER BY a.application_date DESC";
+     
+     try (Connection con = DBConnection.getConnection();
+          PreparedStatement ps = con.prepareStatement(sql)) {
+         
+         ps.setInt(1, studentId);
+         try (ResultSet rs = ps.executeQuery()) {
+             while (rs.next()) {
+                 // You need to create the ApplicationDetails model
+                 ApplicationDetails details = new ApplicationDetails(
+                     rs.getInt("id"),
+                     rs.getString("job_title"),
+                     rs.getString("company_name"),
+                     rs.getString("status"),
+                     rs.getTimestamp("application_date"),
+                     rs.getTimestamp("interview_date"),
+                     rs.getString("interview_details")
+                 );
+                 list.add(details);
+             }
+         }
+     }
+     return list;
+ }
+
+ // This method gets ONLY scheduled interviews (for the "Interviews" page)
+ public List<ApplicationDetails> getInterviewsByStudent(int studentId) throws SQLException {
+     List<ApplicationDetails> list = new ArrayList<>();
+     String sql = "SELECT a.id, a.status, a.application_date, a.interview_date, a.interview_details, " +
+                  "j.title AS job_title, c.name AS company_name " +
+                  "FROM application a " +
+                  "JOIN job j ON a.job_id = j.id " +
+                  "JOIN company c ON j.company_id = c.id " +
+                  "WHERE a.student_id = ? AND a.status = 'Interview Scheduled' " +
+                  "ORDER BY a.interview_date ASC";
+     
+     // This try-with-resources block is the same as the one above
+     try (Connection con = DBConnection.getConnection();
+          PreparedStatement ps = con.prepareStatement(sql)) {
+         
+         ps.setInt(1, studentId);
+         try (ResultSet rs = ps.executeQuery()) {
+             while (rs.next()) {
+                 ApplicationDetails details = new ApplicationDetails(
+                     rs.getInt("id"),
+                     rs.getString("job_title"),
+                     rs.getString("company_name"),
+                     rs.getString("status"),
+                     rs.getTimestamp("application_date"),
+                     rs.getTimestamp("interview_date"),
+                     rs.getString("interview_details")
+                 );
+                 list.add(details);
+             }
+         }
+       }
+	 return list;
+    }
+  
+
+    // --- UPDATE (Company Action) ---
+    public boolean updateApplicationStatus(int studentId, int jobId, String status) throws SQLException {
+         // (Implementation from previous response)
+         try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(UPDATE_STATUS)) {
+            
+            ps.setString(1, status); // e.g., 'ACCEPTED', 'REJECTED'
+            ps.setInt(2, studentId);
+            ps.setInt(3, jobId);
+            
+            return ps.executeUpdate() > 0;
+        }
     }
     
-    public boolean updateApplicationStatus(int applicationId, String status) {
+ // --- READ (Company Dashboard: View Applicants for a Job) ---
+    public List<Application> getApplicantsByJobId(int jobId) {
+        List<Application> applicants = new ArrayList<>();
+        
+        // This query joins application with student to get student details
+        String sql = "SELECT a.id, a.status, a.application_date, s.name, s.cgpa " +
+                     "FROM application a " +
+                     "JOIN student s ON a.student_id = s.id " +
+                     "WHERE a.job_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            
+            ps.setInt(1, jobId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    // We will use Constructor 3 from your model
+                    Application app = new Application(
+                        rs.getInt("id"),
+                        rs.getString("name"),  // studentName
+                        null,                  // jobTitle (not needed here)
+                        null,                  // companyName (not needed here)
+                        rs.getString("status"),
+                        rs.getTimestamp("application_date")
+                    );
+                    // We can add the CGPA to the model if we add a setter
+                    // For now, this is enough to display
+                    applicants.add(app);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return applicants; // Returns the list of applicants
+    }
+    
+    
+    
+    public boolean updateStatusById(int applicationId, String status) throws SQLException {
         String sql = "UPDATE application SET status = ? WHERE id = ?";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
-            stmt.setString(1, status);
-            stmt.setInt(2, applicationId);
-            
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.out.println("❌ Error in ApplicationDAO.updateApplicationStatus: " + e.getMessage());
-            e.printStackTrace();
-            return false;
-        }
-    }
+        try (Connection con = DBConnection.getConnection();
+            PreparedStatement ps = con.prepareStatement(sql)) {
+           
+           ps.setString(1, status);
+           ps.setInt(2, applicationId);
+           
+           return ps.executeUpdate() > 0;
+       }
+   }
     
-    public boolean hasApplied(int studentId, int jobId) {
-        String sql = "SELECT COUNT(*) as count FROM application WHERE student_id = ? AND job_id = ?";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
-            stmt.setInt(1, studentId);
-            stmt.setInt(2, jobId);
-            
-            ResultSet rs = stmt.executeQuery();
+// --- ADD THESE 3 METHODS to ApplicationDAO.java ---
+    
+    public int getApplicationCount() throws SQLException {
+        String sql = "SELECT COUNT(id) FROM application";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
-                return rs.getInt("count") > 0;
+                return rs.getInt(1);
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in ApplicationDAO.hasApplied: " + e.getMessage());
-            e.printStackTrace();
         }
-        return false;
+        return 0;
+    }
+
+    // Assumes "Hired" or "Accepted" is your status for a placed student
+    public int getPlacedStudentCount() throws SQLException {
+        String sql = "SELECT COUNT(DISTINCT student_id) FROM application WHERE status = 'Hired' OR status = 'Accepted'";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        return 0;
+    }
+
+    // Gets details for the report table
+    public List<model.PlacedStudentDTO> getPlacedStudentDetails() throws SQLException {
+        List<model.PlacedStudentDTO> list = new java.util.ArrayList<>();
+        String sql = "SELECT s.name as student_name, j.title as job_title, c.name as company_name, j.salary_package " +
+                     "FROM application a " +
+                     "JOIN student s ON a.student_id = s.id " +
+                     "JOIN job j ON a.job_id = j.id " +
+                     "JOIN company c ON j.company_id = c.id " +
+                     "WHERE a.status = 'Hired' OR a.status = 'Accepted' " +
+                     "ORDER BY j.salary_package DESC " +
+                     "LIMIT 20"; // Get top 20 placed students
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            
+            while (rs.next()) {
+                list.add(new model.PlacedStudentDTO(
+                    rs.getString("student_name"),
+                    rs.getString("job_title"),
+                    rs.getString("company_name"),
+                    rs.getDouble("salary_package")
+                ));
+            }
+        }
+        return list;
     }
     
-    private Application extractApplicationFromResultSet(ResultSet rs) throws SQLException {
-        Application application = new Application();
-        application.setId(rs.getInt("id"));
-        application.setStudentId(rs.getInt("student_id"));
-        application.setJobId(rs.getInt("job_id"));
-        application.setStudentName(rs.getString("student_name"));
-        application.setJobTitle(rs.getString("job_title"));
-        application.setCompanyName(rs.getString("company_name"));
-        application.setAppliedDate(rs.getTimestamp("applied_date"));
-        application.setStatus(rs.getString("status"));
-        application.setCoverLetter(rs.getString("cover_letter"));
-        return application;
-    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 }

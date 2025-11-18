@@ -1,1101 +1,541 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %> 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Placement Management System - Premier Career Development Platform</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlacePro - Placement Management</title>
+    <!-- Importing Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+        /* Use Inter font family for better aesthetics */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc; /* bg-slate-50 */
+        }
         
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
+        /* Hero Background Style (from screenshot) */
+        .hero-bg {
+            /* A fallback color */
+            background-color: #374151;
+            /* In a real app, you'd use: background-image: url('path/to/hero-image.jpg'); */
+            /* This gradient mimics the dark overlay */
+            background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4));
+            background-size: cover;
+            background-position: center;
         }
 
-        body {
-            min-height: 100vh;
-            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab, #ee7752);
-            background-size: 400% 400%;
-            animation: gradient 20s ease infinite;
-            position: relative;
-            overflow-x: hidden;
-        }
-
-        @keyframes gradient {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        /* Enhanced Floating Shapes */
-        .floating-shapes {
-            position: fixed;
-            top: 0;
-            left: 0;
+        /* Custom styles for the login form (FROM YOUR FILE) */
+        .login-container {
             width: 100%;
-            height: 100%;
-            overflow: hidden;
-            z-index: -1;
+            max-width: 420px; /* Max width */
+            padding: 2.5rem; 
+            border-radius: 1rem; 
+            background-color: #1f2937; /* bg-slate-800 */
+            border: 1px solid #374151; /* border-slate-700/50 */
         }
-
-        .shape {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            animation: float 8s ease-in-out infinite;
-            filter: blur(1px);
-        }
-
-        .shape:nth-child(1) { width: 120px; height: 120px; top: 10%; left: 5%; animation-delay: 0s; }
-        .shape:nth-child(2) { width: 80px; height: 80px; top: 70%; left: 90%; animation-delay: 2s; }
-        .shape:nth-child(3) { width: 150px; height: 150px; top: 20%; left: 85%; animation-delay: 4s; }
-        .shape:nth-child(4) { width: 60px; height: 60px; top: 80%; left: 15%; animation-delay: 6s; }
-        .shape:nth-child(5) { width: 100px; height: 100px; top: 60%; left: 5%; animation-delay: 8s; }
-        .shape:nth-child(6) { width: 90px; height: 90px; top: 30%; left: 70%; animation-delay: 10s; }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-            33% { transform: translateY(-30px) rotate(120deg) scale(1.1); }
-            66% { transform: translateY(15px) rotate(240deg) scale(0.9); }
-        }
-
-        /* Enhanced Glass Morphism */
-        .glass-card {
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(20px);
-            border-radius: 25px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-            transition: all 0.4s ease;
-        }
-
-        .glass-card:hover {
-            transform: translateY(-10px) scale(1.02);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        /* Enhanced Navigation Tabs */
-        .nav-tabs {
-            border: none;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 5px;
-        }
-
-        .nav-tabs .nav-link {
-            background: transparent;
-            border: none;
-            color: rgba(255, 255, 255, 0.8);
-            font-weight: 600;
-            padding: 15px 25px;
-            border-radius: 12px;
-            transition: all 0.3s ease;
-        }
-
-        .nav-tabs .nav-link.active {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .nav-tabs .nav-link:hover:not(.active) {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-        }
-
-        /* Enhanced Statistics */
-        .stat-card {
-            background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
-            border-radius: 20px;
-            padding: 30px;
+        .login-container h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1.5rem;
             text-align: center;
-            color: white;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.4s ease;
-            position: relative;
-            overflow: hidden;
         }
-
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-            transform: rotate(45deg);
-            transition: all 0.5s ease;
-        }
-
-        .stat-card:hover::before {
-            transform: rotate(90deg);
-        }
-
-        .stat-card:hover {
-            transform: translateY(-10px) scale(1.05);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        .stat-number {
-            font-size: 3rem;
-            font-weight: 800;
-            margin-bottom: 10px;
+        .login-container label {
             display: block;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-        }
-
-        .stat-label {
-            font-size: 1rem;
-            opacity: 0.9;
+            margin-top: 1rem;
+            margin-bottom: 0.25rem;
+            color: #94a3b8; 
+            font-size: 0.875rem;
             font-weight: 500;
         }
-
-        /* Department Stats */
-        .department-card {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 20px;
-            color: white;
-            text-align: center;
-            transition: all 0.3s ease;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .department-card:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: translateY(-5px);
-        }
-
-        /* Timeline */
-        .timeline {
-            position: relative;
-            padding: 20px 0;
-        }
-
-        .timeline-item {
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            margin-bottom: 20px;
-            border-left: 4px solid #667eea;
-            transition: all 0.3s ease;
-        }
-
-        .timeline-item:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: translateX(10px);
-        }
-
-        /* Package Comparison */
-        .package-card {
-            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
-            border-radius: 15px;
-            padding: 20px;
-            color: white;
-            text-align: center;
-            margin-bottom: 15px;
-            transition: all 0.3s ease;
-        }
-
-        .package-card:hover {
-            transform: scale(1.05);
-        }
-
-        /* Enhanced News Ticker */
-        .news-ticker {
-            background: linear-gradient(90deg, rgba(0,0,0,0.4), rgba(0,0,0,0.3), rgba(0,0,0,0.4));
-            color: white;
-            padding: 15px;
-            border-radius: 15px;
-            margin-bottom: 20px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .ticker-content {
-            display: inline-block;
-            white-space: nowrap;
-            animation: ticker 40s linear infinite;
-        }
-
-        @keyframes ticker {
-            0% { transform: translateX(100%); }
-            100% { transform: translateX(-100%); }
-        }
-
-        /* Enhanced Welcome Section */
-        .welcome-title {
-            font-size: 4rem;
-            font-weight: 900;
-            margin-bottom: 20px;
-            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
-            background: linear-gradient(135deg, #fff, #e3f2fd);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        /* Achievement Badges */
-        .achievement-badge {
-            background: linear-gradient(135deg, #ffd700, #ffed4e);
-            color: #333;
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-weight: 700;
-            margin: 0 10px 10px 0;
-            display: inline-block;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        /* Floating Action Buttons */
-        .floating-action {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            z-index: 1000;
-        }
-
-        .action-btn {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            border: none;
-            font-size: 1.5rem;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            transition: all 0.3s ease;
-            margin-bottom: 15px;
-        }
-
-        .action-btn:hover {
-            transform: scale(1.1) rotate(15deg);
-        }
-
-        /* Industry Cards */
-        .industry-card {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 20px;
-            color: white;
-            text-align: center;
-            transition: all 0.3s ease;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .industry-card:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: translateY(-8px);
-        }
-
-        /* Skill Progress */
-        .skill-bar {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            height: 8px;
-            margin-bottom: 15px;
-            overflow: hidden;
-        }
-
-        .skill-progress {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea, #764ba2);
-            border-radius: 10px;
-            transition: width 2s ease;
-        }
-
-        /* Event Calendar */
-        .event-card {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 15px;
-            color: white;
-            margin-bottom: 10px;
-            border-left: 4px solid #e73c7e;
-            transition: all 0.3s ease;
-        }
-
-        .event-card:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: translateX(5px);
-        }
-
-        /* Enhanced Particles */
-        .particles {
-            position: fixed;
-            top: 0;
-            left: 0;
+        .login-container input, 
+        .login-container select {
             width: 100%;
-            height: 100%;
-            z-index: -2;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #374151;
+            background-color: #111827; /* bg-slate-900 */
+            color: #ffffff;
+            font-size: 1rem;
+            transition: border-color 0.2s;
         }
-
-        .particle {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.4);
-            border-radius: 50%;
-            animation: particle-float 10s linear infinite;
+        .login-container input:focus, 
+        .login-container select:focus {
+            outline: none;
+            border-color: #3b82f6; /* blue-500 */
         }
-
-        @keyframes particle-float {
-            0% {
-                transform: translateY(100vh) rotate(0deg);
-                opacity: 0;
-            }
-            10% {
-                opacity: 1;
-            }
-            90% {
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(-100px) rotate(360deg);
-                opacity: 0;
-            }
-        }
-
-        /* Additional styles for new sections */
-        .section-title {
-            color: white;
+        .login-container button {
+            margin-top: 1.5rem;
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: none;
             font-weight: 700;
-            margin-bottom: 30px;
-            text-align: center;
-            font-size: 2.5rem;
+            color: #ffffff;
+            cursor: pointer;
+            background-image: linear-gradient(to right, #3b82f6, #06b6d4); 
+            transition: opacity 0.2s;
         }
-
-        .subsection-title {
-            color: white;
-            font-weight: 600;
-            margin-bottom: 20px;
-            border-bottom: 2px solid rgba(255,255,255,0.3);
-            padding-bottom: 10px;
+        .login-container button:hover {
+            opacity: 0.9;
+        }
+        .register-links {
+            margin-top: 1.5rem;
+            text-align: center;
+            color: #94a3b8; 
+            font-size: 0.875rem;
+        }
+        .register-links a {
+            color: #38bdf8; 
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .register-links a:hover {
+            color: #ffffff;
         }
     </style>
 </head>
-<body>
-    <!-- Animated Background Elements -->
-    <div class="floating-shapes">
-        <div class="shape"></div>
-        <div class="shape"></div>
-        <div class="shape"></div>
-        <div class="shape"></div>
-        <div class="shape"></div>
-        <div class="shape"></div>
-    </div>
+<body class="bg-gray-50">
 
-    <!-- Floating Particles -->
-    <div class="particles" id="particles"></div>
-
-    <!-- Floating Action Buttons -->
-    <div class="floating-action">
-        <button class="action-btn" onclick="scrollToTop()" title="Scroll to Top">
-            <i class="fas fa-arrow-up"></i>
-        </button>
-        <button class="action-btn" onclick="scrollToStats()" title="View Statistics">
-            <i class="fas fa-chart-bar"></i>
-        </button>
-        <button class="action-btn" onclick="scrollToLogin()" title="Quick Login">
-            <i class="fas fa-sign-in-alt"></i>
-        </button>
-        <button class="action-btn" onclick="showHelp()" title="Help & Support">
-            <i class="fas fa-question"></i>
-        </button>
-    </div>
-
-    <div class="container mt-5">
-        <!-- Enhanced News Ticker -->
-        <div class="news-ticker">
-            <div class="ticker-content">
-                🎉 <strong>Breaking:</strong> Google hires 25 students with packages up to ₹42 LPA! • 
-                📢 <strong>New Drive:</strong> Microsoft campus recruitment on March 15th - Register now! • 
-                🏆 <strong>Record:</strong> Platform achieves 98.7% accuracy in job-student matching! •
-                💼 <strong>Opportunity:</strong> Amazon Summer Internships 2024 - Applications open! •
-                🌟 <strong>Achievement:</strong> 500+ international offers processed this year! •
-                📈 <strong>Growth:</strong> Platform user base crosses 25,000 active students!
+    <!-- 
+      ============================================================
+      HEADER / NAVIGATION (from Screenshot 1)
+      ============================================================
+    -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center">
+                    <svg class="h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h6.75M9 11.25h6.75M9 15.75h6.75M9 20.25h6.75" />
+                    </svg>
+                    <span class="ml-2 text-2xl font-bold text-gray-900">PlacePro</span>
+                </div>
+                
+                <!-- Navigation Links (hidden on mobile) -->
+                <div class="hidden md:flex md:items-center md:space-x-8">
+                    <a href="features" class="text-gray-600 hover:text-blue-600 font-medium">Features</a>
+                    <a href="how-it-works" class="text-gray-600 hover:text-blue-600 font-medium">How It Works</a>
+                    <a href="pricing.jsp" class="text-gray-600 hover:text-blue-600 font-medium">Pricing</a>
+             
+                </div>
+                
+                <!-- Login & Get Started Buttons -->
+                <div class="flex items-center space-x-4">
+                    <!-- This button triggers the modal -->
+                    <button id="login-btn" type="button" class="text-gray-600 hover:text-blue-600 font-medium px-4 py-2 rounded-md">
+                        Login
+                    </button>
+                    <a href="#" class="hidden sm:inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2 rounded-lg shadow">
+                        Get Started
+                    </a>
+                </div>
             </div>
-        </div>
+        </nav>
+    </header>
 
-        <!-- Welcome Section -->
-        <div class="welcome-section text-center mb-5">
-            <h1 class="welcome-title">🎓 Placement Management System</h1>
-            <p class="text-white fs-4 mb-4">Premier Career Development Platform Trusted by 150+ Companies & 25,000+ Students</p>
+    <main>
+        <!-- 
+          ============================================================
+          HERO SECTION (from Screenshot 1)
+          ============================================================
+        -->
+        <section class="hero-bg relative pt-16 pb-24 md:pt-24 md:pb-32">
+            <!-- Using a semi-transparent overlay to mimic the image's dark tint -->
+            <div class="absolute inset-0 bg-black opacity-30"></div>
             
-            <!-- Achievement Badges -->
-            <div class="mb-4">
-                <span class="achievement-badge">🏆 Top Rated Platform 2024</span>
-                <span class="achievement-badge">⭐ 95.8% Placement Accuracy</span>
-                <span class="achievement-badge">🚀 Industry Leader</span>
-                <span class="achievement-badge">🔒 Enterprise Security</span>
-                <span class="achievement-badge">💫 Award Winning AI</span>
-                <span class="achievement-badge">🌍 Global Reach</span>
-            </div>
-        </div>
-
-        <!-- Comprehensive Statistics Section -->
-        <div class="row mb-5" id="stats-section">
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <span class="stat-number countup" data-count="2567">0</span>
-                    <span class="stat-label">Students Placed</span>
-                    <small class="text-success">+127 this month</small>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <span class="stat-number countup" data-count="158">0</span>
-                    <span class="stat-label">Companies Registered</span>
-                    <small class="text-info">Fortune 500: 45+</small>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <span class="stat-number countup" data-count="95.8">0</span>
-                    <span class="stat-label">% Placement Rate</span>
-                    <small class="text-warning">Industry Leading</small>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <span class="stat-number countup" data-count="8.7">0</span>
-                    <span class="stat-label">Avg Package (LPA)</span>
-                    <small class="text-danger">Highest: ₹42 LPA</small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Department-wise Placement Statistics -->
-        <div class="glass-card mb-5">
-            <div class="card-body p-4">
-                <h3 class="section-title">📊 Department-wise Placement Analysis</h3>
-                <div class="row">
-                    <div class="col-md-3 col-6 mb-3">
-                        <div class="department-card">
-                            <h5>Computer Science</h5>
-                            <div class="stat-number">98.2%</div>
-                            <small>Placement Rate</small>
-                            <div class="mt-2">Avg: ₹12.5 LPA</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6 mb-3">
-                        <div class="department-card">
-                            <h5>Electronics</h5>
-                            <div class="stat-number">94.5%</div>
-                            <small>Placement Rate</small>
-                            <div class="mt-2">Avg: ₹8.2 LPA</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6 mb-3">
-                        <div class="department-card">
-                            <h5>Mechanical</h5>
-                            <div class="stat-number">91.8%</div>
-                            <small>Placement Rate</small>
-                            <div class="mt-2">Avg: ₹7.5 LPA</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6 mb-3">
-                        <div class="department-card">
-                            <h5>Civil</h5>
-                            <div class="stat-number">89.3%</div>
-                            <small>Placement Rate</small>
-                            <div class="mt-2">Avg: ₹6.8 LPA</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <!-- Left Column - Main Content -->
-            <div class="col-lg-8">
-                <!-- Login Portal -->
-                <div class="glass-card mb-4" id="login-section">
-                    <div class="card-body p-4">
-                        <div class="text-center mb-4">
-                            <h3 class="text-white mb-2">🔐 Secure Login Portal</h3>
-                            <p class="text-white-50">Access your personalized dashboard</p>
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="flex flex-wrap -mx-4">
+                    <!-- Left Side: Text Content -->
+                    <div class="w-full lg:w-3/5 px-4">
+                        <h1 class="text-4xl md:text-6xl font-extrabold text-white leading-tight mb-6">
+                            Connect Talent with <span class="text-blue-300">Opportunity</span>
+                        </h1>
+                        <p class="text-lg md:text-xl text-gray-200 mb-8 max-w-2xl">
+                            The most comprehensive placement management platform for educational institutions, students, and companies. Streamline your recruitment process with AI-powered matching and automated workflows.
+                        </p>
+                        <div class="flex flex-wrap gap-4 mb-16">
+                            <a href="#" class="bg-white text-gray-900 font-medium px-8 py-3 rounded-lg shadow-lg hover:bg-gray-100 transition duration-300">
+                                Get Started
+                            </a>
+                            <a href="https://youtu.be/m7VcIH_N9ZY?si=bQygMlOw_HVVHasK" class="bg-transparent border-2 border-white text-white font-medium px-8 py-3 rounded-lg hover:bg-white hover:text-gray-900 transition duration-300 flex items-center">
+                                <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Watch Demo
+                            </a>
                         </div>
                         
-                        <% if (request.getParameter("error") != null) { %>
-                            <div class="alert alert-danger glass-card border-0">
-                                <i class="fas fa-exclamation-triangle me-2"></i><%= request.getParameter("error") %>
+                        <!-- Stats -->
+                        <div class="flex space-x-8 md:space-x-12">
+                            <div>
+                                <p class="text-4xl font-bold text-white">10K+</p>
+                                <p class="text-gray-300">Students Placed</p>
                             </div>
-                        <% } %>
-                        <% if (request.getParameter("message") != null) { %>
-                            <div class="alert alert-success glass-card border-0">
-                                <i class="fas fa-check-circle me-2"></i><%= request.getParameter("message") %>
+                            <div>
+                                <p class="text-4xl font-bold text-white">500+</p>
+                                <p class="text-gray-300">Partner Companies</p>
                             </div>
-                        <% } %>
-                        
-                        <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="admin-tab" data-bs-toggle="tab" 
-                                    data-bs-target="#admin" type="button" role="tab">
-                                    <i class="fas fa-user-shield me-2"></i>Admin
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="student-tab" data-bs-toggle="tab" 
-                                    data-bs-target="#student" type="button" role="tab">
-                                    <i class="fas fa-user-graduate me-2"></i>Student
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="company-tab" data-bs-toggle="tab" 
-                                    data-bs-target="#company" type="button" role="tab">
-                                    <i class="fas fa-building me-2"></i>Company
-                                </button>
-                            </li>
-                        </ul>
-                        
-                        <div class="tab-content">
-                            <!-- Admin Login -->
-                            <div class="tab-pane fade show active" id="admin" role="tabpanel">
-                                <form action="AdminLoginServlet" method="post">
-                                    <div class="mb-4">
-                                        <label class="form-label">👤 Administrator Username</label>
-                                        <input type="text" class="form-control" name="username" required 
-                                               placeholder="Enter your admin username">
-                                    </div>
-                                    <div class="mb-4">
-                                        <label class="form-label">🔒 Secure Password</label>
-                                        <input type="password" class="form-control" name="password" required 
-                                               placeholder="Enter your secure password">
-                                    </div>
-                                    <button type="submit" class="btn btn-primary w-100 py-3">
-                                        <i class="fas fa-sign-in-alt me-2"></i>Access Admin Dashboard
-                                    </button>
-                                </form>
-                            </div>
-                            
-                            <!-- Student Login -->
-                            <div class="tab-pane fade" id="student" role="tabpanel">
-                                <form action="StudentLoginServlet" method="post">
-                                    <div class="mb-4">
-                                        <label class="form-label">📧 Student Email</label>
-                                        <input type="email" class="form-control" name="email" required 
-                                               placeholder="Enter your registered email">
-                                    </div>
-                                    <div class="mb-4">
-                                        <label class="form-label">🔒 Account Password</label>
-                                        <input type="password" class="form-control" name="password" required 
-                                               placeholder="Enter your password">
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <a href="#" class="text-white-50">Forgot Password?</a>
-                                        <a href="#" class="text-white-50">New Student? Register</a>
-                                    </div>
-                                    <button type="submit" class="btn btn-success w-100 py-3">
-                                        <i class="fas fa-graduation-cap me-2"></i>Enter Student Portal
-                                    </button>
-                                </form>
-                            </div>
-                            
-                            <!-- Company Login -->
-                            <div class="tab-pane fade" id="company" role="tabpanel">
-                                <form action="CompanyLoginServlet" method="post">
-                                    <div class="mb-4">
-                                        <label class="form-label">📧 Company Email</label>
-                                        <input type="email" class="form-control" name="email" required 
-                                               placeholder="Enter company email address">
-                                    </div>
-                                    <div class="mb-4">
-                                        <label class="form-label">🔒 Corporate Password</label>
-                                        <input type="password" class="form-control" name="password" required 
-                                               placeholder="Enter your corporate password">
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <a href="#" class="text-white-50">Recovery Options</a>
-                                        <a href="#" class="text-white-50">Partner with Us</a>
-                                    </div>
-                                    <button type="submit" class="btn btn-warning w-100 py-3">
-                                        <i class="fas fa-briefcase me-2"></i>Access Company Dashboard
-                                    </button>
-                                </form>
+                            <div>
+                                <p class="text-4xl font-bold text-white">95%</p>
+                                <p class="text-gray-300">Success Rate</p>
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <!-- Package Comparison -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">💰 Package Comparison 2024</h4>
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="package-card">
-                                    <h6>Highest Package</h6>
-                                    <div class="stat-number">₹42 LPA</div>
-                                    <small>Google</small>
+                    
+                    <!-- Right Side: Role Cards (from screenshot) -->
+                    <div class="w-full lg:w-2/5 px-4 mt-12 lg:mt-0 flex items-center justify-center">
+                        <div class="bg-white bg-opacity-20 backdrop-blur-lg rounded-2xl p-6 md:p-8 shadow-2xl w-full max-w-md">
+                            <a href="#" class="flex items-center bg-white p-4 rounded-xl mb-4 shadow-md hover:shadow-lg transition duration-300">
+                                <span class="flex-shrink-0 bg-blue-100 text-blue-600 rounded-full p-3">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                </span>
+                                <div class="ml-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">For Students</h3>
+                                    <p class="text-gray-600">Find your dream job</p>
                                 </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="package-card">
-                                    <h6>Average Package</h6>
-                                    <div class="stat-number">₹8.7 LPA</div>
-                                    <small>All Companies</small>
+                            </a>
+                            <a href="#" class="flex items-center bg-white p-4 rounded-xl mb-4 shadow-md hover:shadow-lg transition duration-300">
+                                <span class="flex-shrink-0 bg-green-100 text-green-600 rounded-full p-3">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                                </span>
+                                <div class="ml-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">For Companies</h3>
+                                    <p class="text-gray-600">Hire top talent</p>
                                 </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="package-card">
-                                    <h6>Internship Stipend</h6>
-                                    <div class="stat-number">₹85K
-                                    month</div>
-                                    <small>Microsoft</small>
+                            </a>
+                            <a href="#" class="flex items-center bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300">
+                                <span class="flex-shrink-0 bg-purple-100 text-purple-600 rounded-full p-3">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                </span>
+                                <div class="ml-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">For Admins</h3>
+                                    <p class="text-gray-600">Manage placements</p>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Placement Timeline -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">📅 Academic Year Placement Timeline</h4>
-                        <div class="timeline">
-                            <div class="timeline-item">
-                                <h6>July - August: Pre-Placement Training</h6>
-                                <p>Resume building, aptitude tests, technical workshops</p>
-                            </div>
-                            <div class="timeline-item">
-                                <h6>September: Company Registrations</h6>
-                                <p>Companies register for campus recruitment drives</p>
-                            </div>
-                            <div class="timeline-item">
-                                <h6>October - December: Core Placement Drive</h6>
-                                <p>Major companies conduct recruitment process</p>
-                            </div>
-                            <div class="timeline-item">
-                                <h6>January - March: Internship Drive</h6>
-                                <p>Summer internship opportunities for pre-final year</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Industry-wise Opportunities -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">🏭 Industry-wise Opportunities</h4>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <div class="industry-card">
-                                    <i class="fas fa-laptop-code fa-2x mb-2"></i>
-                                    <h6>IT/Software</h6>
-                                    <div class="stat-number">45%</div>
-                                    <small>of total offers</small>
-                                </div>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="industry-card">
-                                    <i class="fas fa-chart-line fa-2x mb-2"></i>
-                                    <h6>Analytics</h6>
-                                    <div class="stat-number">20%</div>
-                                    <small>growing sector</small>
-                                </div>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="industry-card">
-                                    <i class="fas fa-robot fa-2x mb-2"></i>
-                                    <h6>AI/ML</h6>
-                                    <div class="stat-number">15%</div>
-                                    <small>emerging field</small>
-                                </div>
-                            </div>
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
+        </section>
 
-            <!-- Right Column - Additional Information -->
-            <div class="col-lg-4">
-                <!-- Upcoming Events -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">📢 Upcoming Events</h4>
-                        <div class="event-card">
-                            <h6>Google Technical Interview</h6>
-                            <small>March 15, 2024 | 10:00 AM</small>
-                            <p>Location: CS Department Lab</p>
-                        </div>
-                        <div class="event-card">
-                            <h6>Microsoft Coding Test</h6>
-                            <small>March 18, 2024 | 2:00 PM</small>
-                            <p>Platform: HackerRank</p>
-                        </div>
-                        <div class="event-card">
-                            <h6>Amazon HR Session</h6>
-                            <small>March 20, 2024 | 11:00 AM</small>
-                            <p>Auditorium A</p>
-                        </div>
-                        <div class="event-card">
-                            <h6>Infosys Recruitment Drive</h6>
-                            <small>March 25, 2024 | 9:00 AM</small>
-                            <p>Main Campus</p>
-                        </div>
-                    </div>
+        <!-- 
+          ============================================================
+          FEATURES SECTION (from Screenshot 2)
+          ============================================================
+        -->
+        <section class="py-16 md:py-24 bg-gray-50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+                        Powerful Features for Modern Placement Management
+                    </h2>
+                    <p class="text-lg text-gray-600">
+                        Everything you need to streamline your placement process, from application to offer acceptance.
+                    </p>
                 </div>
-
-                <!-- Skill Demand Analysis -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">💡 In-Demand Skills 2024</h4>
-                        <div class="skill-item mb-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Java Programming</span>
-                                <span>92%</span>
-                            </div>
-                            <div class="skill-bar">
-                                <div class="skill-progress" style="width: 92%"></div>
-                            </div>
-                        </div>
-                        <div class="skill-item mb-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Data Structures</span>
-                                <span>88%</span>
-                            </div>
-                            <div class="skill-bar">
-                                <div class="skill-progress" style="width: 88%"></div>
-                            </div>
-                        </div>
-                        <div class="skill-item mb-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Machine Learning</span>
-                                <span>85%</span>
-                            </div>
-                            <div class="skill-bar">
-                                <div class="skill-progress" style="width: 85%"></div>
-                            </div>
-                        </div>
-                        <div class="skill-item mb-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span>Cloud Computing</span>
-                                <span>82%</span>
-                            </div>
-                            <div class="skill-bar">
-                                <div class="skill-progress" style="width: 82%"></div>
-                            </div>
-                        </div>
+                
+                <!-- Features Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-16">
+                    <!-- Feature Cards... -->
+                    <div class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <span class="flex-shrink-0 bg-blue-100 text-blue-600 rounded-full p-4 inline-flex">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17.25l.038-.038m0-4.722l.038-.038M5.625 15l.038-.038M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9 9.75h.008v.008H9v-.008zm5.025.008h.008v.008h-.008v-.008zm-5.008 5.033h.008v.008H9.017v-.008z"></path></svg>
+                        </span>
+                        <h3 class="text-2xl font-semibold text-gray-900 mt-6 mb-3">Smart Matching</h3>
+                        <p class="text-gray-600">
+                            AI-powered algorithm matches students with relevant job opportunities based on skills, preferences, and academic performance.
+                        </p>
                     </div>
-                </div>
-
-                <!-- International Opportunities -->
-                <div class="glass-card mb-4">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">🌍 International Placements</h4>
-                        <div class="row text-center">
-                            <div class="col-6 mb-3">
-                                <div class="stat-card">
-                                    <span class="stat-number">45</span>
-                                    <span class="stat-label">INDIA</span>
-                                </div>
-                            </div>
-                            <div class="col-6 mb-3">
-                                <div class="stat-card">
-                                    <span class="stat-number">28</span>
-                                    <span class="stat-label">Germany</span>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="stat-card">
-                                    <span class="stat-number">22</span>
-                                    <span class="stat-label">Japan</span>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="stat-card">
-                                    <span class="stat-number">18</span>
-                                    <span class="stat-label">Russia</span>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <span class="flex-shrink-0 bg-green-100 text-green-600 rounded-full p-4 inline-flex">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        </span>
+                        <h3 class="text-2xl font-semibold text-gray-900 mt-6 mb-3">Interview Scheduling</h3>
+                        <p class="text-gray-600">
+                            Automated interview scheduling system with calendar integration and real-time notifications for all parties.
+                        </p>
                     </div>
-                </div>
-
-                <!-- Quick Support -->
-                <div class="glass-card">
-                    <div class="card-body p-4">
-                        <h4 class="subsection-title">🆘 Quick Support</h4>
-                        <div class="row text-center">
-                            <div class="col-6 mb-3">
-                                <div class="department-card">
-                                    <i class="fas fa-phone-alt fa-2x mb-2"></i>
-                                    <h6>Help Desk</h6>
-                                    <small>+91-7847079626</small>
-                                </div>
-                            </div>
-                            <div class="col-6 mb-1">
-                                <div class="department-card">
-                                    <i class="fas fa-envelope fa-2x mb-2"></i>
-                                    <h6>Email</h6>
-                                 <small>placement@help.com</small>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="department-card">
-                                    <i class="fas fa-clock fa-2x mb-2"></i>
-                                    <h6>Support Hours</h6>
-                                    <small>Mon-Sat: 9AM-6PM</small>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <span class="flex-shrink-0 bg-purple-100 text-purple-600 rounded-full p-4 inline-flex">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h11a2 2 0 012 2v11a2 2 0 01-2 2z"></path></svg>
+                        </span>
+                        <h3 class="text-2xl font-semibold text-gray-900 mt-6 mb-3">Comprehensive Dashboards</h3>
+                        <p class="text-gray-600">
+                            Role-specific dashboards for students, companies, and administrators with real-time analytics and insights.
+                        </p>
                     </div>
+                    <!-- Other feature cards... -->
                 </div>
             </div>
-        </div>
-
-        <!-- Additional Comprehensive Sections -->
+        </section>
         
-        <!-- Top Recruiters Grid -->
-        <div class="glass-card mb-5">
-            <div class="card-body p-4">
-                <h3 class="section-title">🏆 Our Premier Recruiting Partners</h3>
-                <div class="row g-4">
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Microsoft</div>
+    
+        
+        
+       <!-- Success Stories -->
+        <section style="background-color: #1a1a2e; color: #ffffff; font-family: Arial, sans-serif; margin: 0; padding: 20px;">
+<div style="max-width: 800px; margin: 0 auto; padding: 20px;">
+        
+        <header style="text-align: center; margin-bottom: 40px;">
+            <h1 style="font-size: 2.5em; margin-bottom: 5px;">Success Stories</h1>
+            <p style="font-size: 1.1em; color: #b0b0d0;">Real stories from our placed students</p>
+        </header>
+
+        <div style="background-color: #24243e; padding: 20px; border-radius: 10px; margin-bottom: 20px; display: flex; flex-direction: column; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                <div style="display: flex; align-items: center;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background-color: #55c2da; display: flex; justify-content: center; align-items: center; font-size: 1.2em; font-weight: bold; margin-right: 15px; color: #ffffff;">S</div>
+                    <div>
+                        <p style="margin: 0; font-size: 1.2em; font-weight: bold;">Sarah Verma</p>
+                        <p style="margin: 0; font-size: 0.9em; color: #b0b0d0;">TechCorp</p>
                     </div>
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Amazon</div>
+                </div>
+                <p style="margin: 0; font-size: 1.4em; font-weight: bold; color: #55c2da;">25LPA</p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <p style="margin: 0; font-size: 1.1em; color: #ffffff;">Senior Developer</p>
+                <div style="color: #ffc107; font-size: 1.4em;">
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span style="color: #4a4a6e;">&#9733;</span> </div>
+            </div>
+        </div>
+        
+        <div style="background-color: #24243e; padding: 20px; border-radius: 10px; margin-bottom: 20px; display: flex; flex-direction: column; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                <div style="display: flex; align-items: center;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background-color: #f7931e; display: flex; justify-content: center; align-items: center; font-size: 1.2em; font-weight: bold; margin-right: 15px; color: #ffffff;">R</div>
+                    <div>
+                        <p style="margin: 0; font-size: 1.2em; font-weight: bold;">Raj Patel</p>
+                        <p style="margin: 0; font-size: 0.9em; color: #b0b0d0;">InnovateLabs</p>
                     </div>
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Apple</div>
-                    </div>
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Meta</div>
-                    </div>
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Asus</div>
-                    </div> 
-                    <div class="col-md-2 col-4">
-                        <div class="recruiter-logo">Oracle</div>
-                    </div>
+                </div>
+                <p style="margin: 0; font-size: 1.4em; font-weight: bold; color: #55c2da;">40LPA</p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <p style="margin: 0; font-size: 1.1em; color: #ffffff;">Product Manager</p>
+                <div style="color: #ffc107; font-size: 1.4em;">
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
+                    <span>&#9733;</span>
                 </div>
             </div>
         </div>
 
-        <!-- Platform Features Grid -->
-        <div class="glass-card mb-5">
-            <div class="card-body p-4">
-                <h3 class="section-title">✨ Platform Features & Capabilities</h3>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="feature-item">
-                            <i class="feature-icon fas fa-robot"></i>
-                            <div class="feature-title">AI-Powered Job Matching</div>
-                            <div class="feature-desc">Advanced algorithms analyze skills, preferences, and company requirements to provide perfect job matches with 95% accuracy.</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="feature-item">
-                            <i class="feature-icon fas fa-chart-line"></i>
-                            <div class="feature-title">Real-time Analytics Dashboard</div>
-                            <div class="feature-desc">Comprehensive analytics with live placement statistics, predictive trends, and performance metrics for informed decisions.</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="feature-item">
-                            <i class="feature-icon fas fa-bolt"></i>
-                            <div class="feature-title">Instant Application Processing</div>
-                            <div class="feature-desc">Lightning-fast processing with automated resume parsing, smart filtering, and instant application status updates.</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="feature-item">
-                            <i class="feature-icon fas fa-shield-alt"></i>
-                            <div class="feature-title">Enterprise Security</div>
-                            <div class="feature-desc">Bank-level security with end-to-end encryption, secure data storage, and compliance with international data protection standards.</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Final Call to Action -->
-        <div class="glass-card text-center p-5 mb-5">
-            <h2 class="text-white mb-3">🚀 Ready to Transform Your Career?</h2>
-            <p class="text-white-50 mb-4 fs-5">Join 25,000+ successful students and 150+ top companies already achieving their goals with our platform</p>
-            <div class="row justify-content-center">
-                <div class="col-md-4 mb-3">
-                    <button class="btn btn-primary btn-lg w-100" onclick="scrollToLogin()">
-                        <i class="fas fa-rocket me-2"></i>Start Your Journey
-                    </button>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <button class="btn btn-success btn-lg w-100">
-                        <i class="fas fa-play-circle me-2"></i>Watch Platform Demo
-                    </button>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <button class="btn btn-info btn-lg w-100">
-                        <i class="fas fa-download me-2"></i>Download Brochure
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
+</section>
+        
+        
+    </main>
 
-    <!-- Comprehensive Footer -->
-    <footer class="text-center text-white py-5">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-4 mb-4">
-                    <h5>Placement Management System</h5>
-                    <p class="text-white-50">Empowering careers, building futures since 2010. Trusted by educational institutions worldwide.</p>
-                </div>
-                <div class="col-md-4 mb-4">
-                    <h5>Quick Links</h5>
-                    <div class="row">
-                        <div class="col-6">
-                            <a href="#" class="text-white-50 d-block">About Us</a>
-                            <a href="#" class="text-white-50 d-block">Contact</a>
-                            <a href="#" class="text-white-50 d-block">Privacy Policy</a>
-                        </div>
-                        <div class="col-6">
-                            <a href="#" class="text-white-50 d-block">Terms of Service</a>
-                            <a href="#" class="text-white-50 d-block">FAQ</a>
-                            <a href="#" class="text-white-50 d-block">Support</a>
-                        </div>
+    <!-- 
+      ============================================================
+      FOOTER (from Screenshot 3)
+      ============================================================
+    -->
+    <footer class="bg-gray-900 text-gray-300">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Column 1: Logo and Social -->
+                <div>
+                    <div class="flex items-center mb-4">
+                        <svg class="h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h6.75M9 11.25h6.75M9 15.75h6.75M9 20.25h6.75" />
+                        </svg>
+                        <span class="ml-2 text-2xl font-bold text-white">PlacePro</span>
                     </div>
+                    <p class="text-gray-400 mb-6 max-w-xs">
+                        Streamlining placement processes for educational institutions, students, and companies. Building bridges between talent and opportunity.
+                    </p>
+                    <!-- Social icons... -->
                 </div>
-                <div class="col-md-4 mb-4">
-                    <h5>Connect With Us</h5>
-                    <div class="mt-3">
-                        <a href="#" class="text-white-50 me-3 fs-4"><i class="fab fa-linkedin"></i></a>
-                        <a href="#" class="text-white-50 me-3 fs-4"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="text-white-50 me-3 fs-4"><i class="fab fa-facebook"></i></a>
-                        <a href="#" class="text-white-50 fs-4"><i class="fab fa-instagram"></i></a>
-                    </div>
+                
+                <!-- Column 2: Quick Links -->
+                <div>
+                    <h4 class="text-xl font-semibold text-white mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="features.jsp" class="hover:text-white">Features</a></li>
+                        <li><a href="how-it-works.jsp" class="hover:text-white">How It Works</a></li>
+                        <li><a href="pricing.jsp" class="hover:text-white">Pricing</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Column 3: Contact Info -->
+                <div>
+                    <h4 class="text-xl font-semibold text-white mb-4">Contact Info</h4>
+                    <ul class="space-y-2">
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            support@placepro.com
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                            +1 (555) 123-4567
+                        </li>
+                    </ul>
                 </div>
             </div>
-            <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
-            <p>&copy; 2024 Placement Management System. All rights reserved. | 🎓 Building Careers, Creating Futures</p>
+            
+            <!-- Bottom Bar -->
+            <div class="border-t border-gray-700 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400">&copy; 2025 PlacePro. All rights reserved.</p>
+                <div class="flex space-x-6 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white">Privacy Policy</a>
+                    <a href="#" class="hover:text-white">Terms of Service</a>
+                </div>
+            </div>
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function createParticles() {
-            const particlesContainer = document.getElementById('particles');
-            const particleCount = 80;
+
+    <!-- 
+      ============================================================
+      LOGIN MODAL (Brings back modal, uses correct form)
+      ============================================================
+    -->
+    <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-[100] hidden">
+        
+        <!-- Modal Content -->
+        <div class="login-container relative">
+            <!-- Close Button -->
+            <button id="close-modal-btn" class="absolute top-4 right-5 text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
             
-            for (let i = 0; i < particleCount; i++) {
-                const particle = document.createElement('div');
-                particle.classList.add('particle');
+            <h2> Login</h2>
+
+            <!-- JSTL Message Display -->
+            <c:if test="${not empty requestScope.errorMessage}">
+                <div class="p-3 mb-4 rounded-lg bg-red-800 text-red-200 border border-red-500 text-sm">
+                    <p>${requestScope.errorMessage}</p>
+                </div>
+            </c:if>
+            <c:if test="${not empty requestScope.successMessage}">
+                <div class="p-3 mb-4 rounded-lg bg-green-800 text-green-200 border border-green-500 text-sm">
+                    <p>${requestScope.successMessage}</p>
+                </div>
+            </c:if>
+            
+            <!-- Form uses IDs from your script -->
+            <form id="loginForm" method="post">
                 
-                const size = Math.random() * 10 + 2;
-                const left = Math.random() * 100;
-                const animationDuration = Math.random() * 20 + 5;
-                const animationDelay = Math.random() * 10;
+                <label for="role">Select Role:</label>
+                <select id="role" name="role">
+                    <option value="student">Student</option>
+                    <option value="company">Company HR</option>
+                    <option value="admin">Admin</option>
+                </select>
                 
-                particle.style.width = `${size}px`;
-                particle.style.height = `${size}px`;
-                particle.style.left = `${left}vw`;
-                particle.style.animationDuration = `${animationDuration}s`;
-                particle.style.animationDelay = `${animationDelay}s`;
+                <label for="username" id="usernameLabel">Roll Number:</label>
+                <input type="text" id="username" name="username" required>
+
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
                 
-                particlesContainer.appendChild(particle);
+                <button type="submit">Log In</button>
+            </form>
+
+            <div class="register-links">
+                <p>New User? 
+                    <a href="student_register.jsp">Student Register</a> | 
+                    <a href="company_register.jsp">Company Register</a> |
+                    <a href="admin_register.jsp">Admin Register</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 
+      ============================================================
+      ENHANCED JAVASCRIPT (Combines both scripts)
+      ============================================================
+    -->
+    <script>
+        /**
+         * This function updates the login form based on the selected role.
+         * It changes the form's submission URL (action), the label for the
+         * username field, and the placeholder text for BOTH inputs.
+         */
+        function updateLoginForm() {
+            // Get all the elements we need to change
+            const roleSelect = document.getElementById('role');
+            const loginForm = document.getElementById('loginForm');
+            const usernameLabel = document.getElementById('usernameLabel');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password'); // Get password input
+
+            // Ensure all elements exist before proceeding
+            if (!roleSelect || !loginForm || !usernameLabel || !usernameInput || !passwordInput) {
+                console.error("Login form elements not found. Skipping update.");
+                return;
+            }
+
+            const selectedRole = roleSelect.value;
+
+            if (selectedRole === 'admin') {
+                loginForm.action = "AdminLoginServlet";
+                usernameLabel.textContent = "Username:";
+                usernameInput.placeholder = "useremail"; // Your requested placeholder
+                passwordInput.placeholder = "admin password"; // New placeholder
+            } else if (selectedRole === 'student') {
+                loginForm.action = "StudentLoginServlet";
+                usernameLabel.textContent = "Roll Number:";
+                usernameInput.placeholder = "Enter your roll number";
+                passwordInput.placeholder = "student password"; // New placeholder
+            } else if (selectedRole === 'company') {
+                loginForm.action = "CompanyLoginServlet";
+                usernameLabel.textContent = "HR Email:";
+                usernameInput.placeholder = "hr email"; // Your requested placeholder
+                passwordInput.placeholder = "hr password"; // New placeholder
+                usernameInput.name = "hrEmail";
             }
         }
 
-        function startCountUp() {
-            const countElements = document.querySelectorAll('.countup');
+        // Run everything after the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get modal-related elements
+            const loginBtn = document.getElementById('login-btn');
+            const modal = document.getElementById('login-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
             
-            countElements.forEach(element => {
-                const target = parseFloat(element.getAttribute('data-count'));
-                const duration = 3000;
-                const step = target / (duration / 16);
-                let current = 0;
+            // Get form-related element
+            const roleSelect = document.getElementById('role');
+
+            // --- Modal Logic ---
+            if (loginBtn && modal && closeModalBtn) {
+                const openModal = () => modal.classList.remove('hidden');
+                const closeModal = () => modal.classList.add('hidden');
+
+                loginBtn.addEventListener('click', openModal);
+                closeModalBtn.addEventListener('click', closeModal);
                 
-                const timer = setInterval(() => {
-                    current += step;
-                    if (current >= target) {
-                        if (element.getAttribute('data-count').includes('.')) {
-                            element.textContent = target.toFixed(1);
-                        } else {
-                            element.textContent = target;
-                        }
-                        clearInterval(timer);
-                    } else {
-                        if (element.getAttribute('data-count').includes('.')) {
-                            element.textContent = current.toFixed(1);
-                        } else {
-                            element.textContent = Math.floor(current);
-                        }
-                    }
-                }, 16);
-            });
-        }
-        function scrollToTop() {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function scrollToStats() {
-            document.getElementById('stats-section').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function scrollToLogin() {
-            document.getElementById('login-section').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function showHelp() {
-            alert('Need help? Contact our support team at support@help.com or call +91-7847079626');
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            createParticles();
-            setTimeout(startCountUp, 1000);
-           
-            const skillBars = document.querySelectorAll('.skill-progress');
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const width = entry.target.style.width;
-                        entry.target.style.width = '0%';
-                        setTimeout(() => {
-                            entry.target.style.width = width;
-                        }, 500);
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        closeModal();
                     }
                 });
-            });
+            }
 
-            skillBars.forEach(bar => observer.observe(bar));
-
-            setInterval(() => {
-                const randomStat = document.querySelector('.countup');
-                if (randomStat) {
-                    randomStat.style.transform = 'scale(1.1)';
-                    setTimeout(() => {
-                        randomStat.style.transform = 'scale(1)';
-                    }, 300);
-                }
-            }, 5000);
+            // --- Form Logic ---
+            if (roleSelect) {
+                // Attach the update function to the dropdown's change event
+                roleSelect.addEventListener('change', updateLoginForm);
+                
+                // Run the function once on load to set the initial state
+                updateLoginForm();
+            }
         });
-        function updateLiveClock() {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString('en-US', { 
-                hour12: true,
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
-            const dateString = now.toLocaleDateString('en-US', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
-         
-            console.log(`Live: ${dateString} | ${timeString}`);
-        }
-
-        setInterval(updateLiveClock, 1000);
-        updateLiveClock();
     </script>
+
 </body>
 </html>
+

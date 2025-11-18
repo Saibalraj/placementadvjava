@@ -1,50 +1,55 @@
- package dao;
+package dao;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 import model.Admin;
 import util.DBConnection;
-import java.sql.*;
+
 
 public class AdminDAO {
-    
-    public Admin authenticate(String username, String password) {
+
+    private static final String AUTHENTICATE_ADMIN = 
+        "SELECT id, username, name FROM admin WHERE username = ? AND password = ?";
+    private static final String INSERT_ADMIN = 
+        "INSERT INTO admin (username, password, name) VALUES (?, ?, ?)";
+
+    // --- LOGIN (Authentication) ---
+    public Admin validateLogin(String username, String password) throws SQLException {
         Admin admin = null;
-        String sql = "SELECT * FROM admin WHERE username = ? AND password = ?";
-        
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement stmt = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(AUTHENTICATE_ADMIN)) {
             
-            stmt.setString(1, username);
-            stmt.setString(2, password);
+            ps.setString(1, username);
+            ps.setString(2, password);
             
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                admin = new Admin();
-                admin.setId(rs.getInt("id"));
-                admin.setUsername(rs.getString("username"));
-                admin.setEmail(rs.getString("email"));
-                admin.setCreatedAt(rs.getTimestamp("created_at"));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    admin = new Admin(rs.getInt("id"), rs.getString("username"), rs.getString("name"));
+                }
             }
-        } catch (SQLException e) {
-            System.out.println("❌ Error in AdminDAO.authenticate: " + e.getMessage());
-            e.printStackTrace();
-        }
+        } 
         return admin;
     }
-    
-    public boolean updateAdmin(Admin admin) {
-        String sql = "UPDATE admin SET email = ? WHERE id = ?";
-        
+
+    // --- REGISTER (Create) ---
+    public void insertAdmin(Admin admin) throws SQLException {
         try (Connection con = DBConnection.getConnection();
-             PreparedStatement stmt = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(INSERT_ADMIN)) {
             
-            stmt.setString(1, admin.getEmail());
-            stmt.setInt(2, admin.getId());
+            ps.setString(1, admin.getUsername());
+            ps.setString(2, admin.getPassword());
+            ps.setString(3, admin.getName());
             
-            return stmt.executeUpdate() > 0;
+            ps.executeUpdate();
+            
         } catch (SQLException e) {
-            System.out.println("❌ Error in AdminDAO.updateAdmin: " + e.getMessage());
-            e.printStackTrace();
-            return false;
+            if (e.getErrorCode() == 1062) { 
+                 throw new SQLException("Admin username already exists.", e);
+            }
+            throw new SQLException("Error registering admin.", e);
         }
     }
 }

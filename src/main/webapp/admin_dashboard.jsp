@@ -1,285 +1,199 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="model.Admin" %>
-<%
-    Admin admin = (Admin) session.getAttribute("admin");
-    if (admin == null) {
-        response.sendRedirect("index.jsp?error=Please login as admin first");
-        return;
-    }
-%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Admin Dashboard - Placement Management System</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gray: {
+                            50: '#f9fafb',
+                            100: '#f3f4f6',
+                            200: '#e5e7eb',
+                            300: '#d1d5db',
+                            400: '#9ca3af',
+                            500: '#6b7280',
+                            600: '#4b5563',
+                            700: '#374151',
+                            800: '#1f2937',
+                            900: '#111827',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        .dashboard-card {
-            transition: transform 0.3s ease;
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        /* Custom scrollbar for recent activities */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            background-color: #f3f4f6; /* bg-gray-100 */
+            border-radius: 4px;
         }
-        .dashboard-card:hover {
-            transform: translateY(-5px);
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #d1d5db; /* bg-gray-300 */
+            border-radius: 4px;
         }
-        .sidebar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            min-height: 100vh;
-        }
-        .sidebar .nav-link {
-            color: white;
-            padding: 15px 20px;
-            margin: 5px 0;
-            border-radius: 10px;
-            transition: all 0.3s ease;
-        }
-        .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.2);
-        }
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.3);
-            font-weight: 600;
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #9ca3af; /* bg-gray-400 */
         }
     </style>
 </head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-3 col-lg-2 sidebar p-0">
-                <div class="p-4">
-                    <h4 class="text-center mb-4">
-                        <i class="fas fa-graduation-cap"></i> PMS
-                    </h4>
-                    <div class="text-center mb-4">
-                        <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center" 
-                             style="width: 80px; height: 80px;">
-                            <i class="fas fa-user-shield text-primary fa-2x"></i>
-                        </div>
-                        <h5 class="mt-2 mb-1"><%= admin.getUsername() %></h5>
-                        <small>Administrator</small>
-                    </div>
-                </div>
-                
-                <nav class="nav flex-column p-3">
-                    <a class="nav-link active" href="admin_dashboard.jsp">
-                        <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+<body class="bg-gray-50 font-sans antialiased text-gray-800">
+    <div class="min-h-screen bg-gray-50 flex flex-col">
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                <h1 class="text-2xl font-bold leading-tight text-gray-900">Admin Panel</h1>
+                <div class="flex items-center space-x-4">
+                    <c:if test="${not empty sessionScope.currentAdmin}">
+                        <span class="text-gray-600">Welcome, <strong class="text-gray-800">${sessionScope.currentAdmin.name}</strong>!</span>
+                    </c:if>
+                    <a href="LogoutServlet" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                        Logout
                     </a>
-                    <a class="nav-link" href="DisplayServlet?type=student">
-                        <i class="fas fa-users me-2"></i> Manage Students
-                    </a>
-                    <a class="nav-link" href="DisplayServlet?type=company">
-                        <i class="fas fa-building me-2"></i> Manage Companies
-                    </a>
-                    <a class="nav-link" href="insert.jsp?type=student">
-                        <i class="fas fa-user-plus me-2"></i> Add Student
-                    </a>
-                    <a class="nav-link" href="insert.jsp?type=company">
-                        <i class="fas fa-plus-circle me-2"></i> Add Company
-                    </a>
-                    <a class="nav-link" href="report.jsp">
-                        <i class="fas fa-chart-bar me-2"></i> Reports
-                    </a>
-                    <a class="nav-link" href="setting.jsp">
-                        <i class="fas fa-cog me-2"></i> Settings
-                    </a>
-                    <a class="nav-link" href="LogoutServlet">
-                        <i class="fas fa-sign-out-alt me-2"></i> Logout
-                    </a>
-                </nav>
-            </div>
-
-            <!-- Main Content -->
-            <div class="col-md-9 col-lg-10 ml-sm-auto p-4">
-                <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2>Admin Dashboard</h2>
-                    <div class="text-end">
-                        <span class="text-muted">Welcome, <strong><%= admin.getUsername() %></strong></span>
-                    </div>
-                </div>
-
-                <!-- Statistics Cards -->
-                <div class="row mb-4">
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card dashboard-card border-left-primary">
-                            <div class="card-body">
-                                <div class="row align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                            Total Students</div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">1,256</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-users fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card dashboard-card border-left-success">
-                            <div class="card-body">
-                                <div class="row align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                            Companies</div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">158</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-building fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card dashboard-card border-left-info">
-                            <div class="card-body">
-                                <div class="row align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                                            Placements</div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">2,567</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-briefcase fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card dashboard-card border-left-warning">
-                            <div class="card-body">
-                                <div class="row align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                            Success Rate</div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">95.8%</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-chart-line fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Actions -->
-                <div class="row mb-4">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="card-title">Quick Actions</h5>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-3 mb-3">
-                                        <a href="insert.jsp?type=student" class="btn btn-primary w-100">
-                                            <i class="fas fa-user-plus me-2"></i>Add Student
-                                        </a>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <a href="insert.jsp?type=company" class="btn btn-success w-100">
-                                            <i class="fas fa-building me-2"></i>Add Company
-                                        </a>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <a href="DisplayServlet?type=student" class="btn btn-info w-100">
-                                            <i class="fas fa-list me-2"></i>View Students
-                                        </a>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <a href="DisplayServlet?type=company" class="btn btn-warning w-100">
-                                            <i class="fas fa-city me-2"></i>View Companies
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Recent Activity -->
-                <div class="row">
-                    <div class="col-lg-6">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="card-title">Recent Placements</h5>
-                            </div>
-                            <div class="card-body">
-                                <div class="list-group list-group-flush">
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">John Doe - Google</h6>
-                                            <small>2 hours ago</small>
-                                        </div>
-                                        <p class="mb-1">Software Engineer - ₹42 LPA</p>
-                                    </div>
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">Sarah Smith - Microsoft</h6>
-                                            <small>5 hours ago</small>
-                                        </div>
-                                        <p class="mb-1">Data Scientist - ₹35 LPA</p>
-                                    </div>
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">Mike Johnson - Amazon</h6>
-                                            <small>1 day ago</small>
-                                        </div>
-                                        <p class="mb-1">Cloud Engineer - ₹28 LPA</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="card-title">Upcoming Drives</h5>
-                            </div>
-                            <div class="card-body">
-                                <div class="list-group list-group-flush">
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">Google Technical Interview</h6>
-                                            <small>March 15, 2024</small>
-                                        </div>
-                                        <p class="mb-1">CS Department Lab - 10:00 AM</p>
-                                    </div>
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">Microsoft Coding Test</h6>
-                                            <small>March 18, 2024</small>
-                                        </div>
-                                        <p class="mb-1">Online - HackerRank Platform</p>
-                                    </div>
-                                    <div class="list-group-item">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">Amazon HR Session</h6>
-                                            <small>March 20, 2024</small>
-                                        </div>
-                                        <p class="mb-1">Auditorium A - 11:00 AM</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
-        </div>
+        </header>
+
+        <main class="flex-1">
+            <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center space-x-4">
+                        <div class="p-3 bg-blue-100 rounded-full">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H2v-2a4 4 0 014-4h12.55M18 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Total Students</p>
+                            <p class="text-2xl font-semibold text-gray-900">50k</p> <%-- Replace with dynamic data if available: ${totalStudents} --%>
+                        </div>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center space-x-4">
+                        <div class="p-3 bg-green-100 rounded-full">
+                            <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Approved Companies</p>
+                            <p class="text-2xl font-semibold text-gray-900">9000</p> <%-- Replace with dynamic data if available: ${approvedCompanies} --%>
+                        </div>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center space-x-4">
+                        <div class="p-3 bg-yellow-100 rounded-full">
+                            <svg class="h-6 w-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Pending Approvals</p>
+                            <p class="text-2xl font-semibold text-gray-900">800</p> <%-- Replace with dynamic data if available: ${pendingApprovals} --%>
+                        </div>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center space-x-4">
+                        <div class="p-3 bg-purple-100 rounded-full">
+                            <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-1.208-8.455-3.245M12 15V9m-4.025 1.5l1.414 1.414M18.025 10.5l-1.414 1.414M12 12a2 2 0 100-4 2 2 0 000 4z"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Active Jobs</p>
+                            <p class="text-2xl font-semibold text-gray-900">500</p> <%-- Replace with dynamic data if available: ${activeJobs} --%>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <h5 class="text-lg font-semibold text-gray-900 mb-2">Manage Students</h5>
+                        <p class="text-gray-600 text-sm mb-4">View, add, edit, or delete student profiles.</p>
+                        <a href="StudentServlet?action=list" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            Go to Student Management
+                        </a>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <h5 class="text-lg font-semibold text-gray-900 mb-2">Manage Companies</h5>
+                        <p class="text-gray-600 text-sm mb-4">Approve, view, or manage registered companies.</p>
+                        <a href="CompanyServlet?action=list" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                            Go to Company Management
+                        </a>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <h5 class="text-lg font-semibold text-gray-900 mb-2">System Reports</h5>
+                        <p class="text-gray-600 text-sm mb-4">View placement statistics and data analysis.</p>
+                        <a href="ReportServlet" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">
+                            View Reports
+                        </a>
+                    </div>
+                </div>
+
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h5 class="text-lg font-semibold text-gray-900 mb-4">Recent Activities</h5>
+                    <div class="space-y-4 max-h-60 overflow-y-auto custom-scrollbar">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-blue-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">New company registration</p>
+                                    <p class="text-xs text-gray-500">Company: TechCorp Solutions</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">2 hours ago</span>
+                        </div>
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-green-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">Job posting approved</p>
+                                    <p class="text-xs text-gray-500">Company: DataFlow Analytics</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">4 hours ago</span>
+                        </div>
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-purple-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">Student profile updated</p>
+                                    <p class="text-xs text-gray-500">Student: Rahul Sharma</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">6 hours ago</span>
+                        </div>
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-green-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">Company approved</p>
+                                    <p class="text-xs text-gray-500">Company: CloudTech Innovations</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">1 day ago</span>
+                        </div>
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-yellow-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">New job pending approval</p>
+                                    <p class="text-xs text-gray-500">Company: Global Solutions</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">2 days ago</span>
+                        </div>
+                         <div class="flex items-start justify-between">
+                            <div class="flex items-center">
+                                <span class="block w-2 h-2 bg-blue-500 rounded-full mr-3 mt-1 flex-shrink-0"></span>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">New student registered</p>
+                                    <p class="text-xs text-gray-500">Student: Priya Singh</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400 flex-shrink-0">3 days ago</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
